@@ -152,6 +152,7 @@ try {
         if (Math.abs(expected.data[i] - actual.data[i]) > 16 || Math.abs(expected.data[i + 1] - actual.data[i + 1]) > 16 || Math.abs(expected.data[i + 2] - actual.data[i + 2]) > 16) diff++;
       }
       const ratio = diff / (expected.width * expected.height);
+      if (ratio > MAX_DIFF_RATIO) writeFileSync(join(process.cwd(), "tests/visual", `actual-${viewport.nome}.png`), shot);
       console.log(`[${viewport.nome}] visual-regression: diff ${(ratio * 100).toFixed(3)}% (máx ${MAX_DIFF_RATIO * 100}%)`);
       if (ratio > MAX_DIFF_RATIO) throw new Error(`regressão visual ${viewport.nome}: diff ${(ratio * 100).toFixed(2)}% acima do teto`);
     }
