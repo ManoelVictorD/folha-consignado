@@ -95,6 +95,7 @@ try {
     html, body { scrollbar-width: none !important; }
     ::-webkit-scrollbar { width: 0 !important; height: 0 !important; }`;
 
+  const falhasVisuais = [];
   for (const viewport of VIEWPORTS) {
     const page = await browser.newPage({
       bypassCSP: true,
@@ -152,12 +153,16 @@ try {
         if (Math.abs(expected.data[i] - actual.data[i]) > 16 || Math.abs(expected.data[i + 1] - actual.data[i + 1]) > 16 || Math.abs(expected.data[i + 2] - actual.data[i + 2]) > 16) diff++;
       }
       const ratio = diff / (expected.width * expected.height);
-      if (ratio > MAX_DIFF_RATIO) writeFileSync(join(process.cwd(), "tests/visual", `actual-${viewport.nome}.png`), shot);
+      if (ratio > MAX_DIFF_RATIO) {
+        writeFileSync(join(process.cwd(), "tests/visual", `actual-${viewport.nome}.png`), shot);
+        falhasVisuais.push(`${viewport.nome}: diff ${(ratio * 100).toFixed(2)}%`);
+      }
       console.log(`[${viewport.nome}] visual-regression: diff ${(ratio * 100).toFixed(3)}% (máx ${MAX_DIFF_RATIO * 100}%)`);
-      if (ratio > MAX_DIFF_RATIO) throw new Error(`regressão visual ${viewport.nome}: diff ${(ratio * 100).toFixed(2)}% acima do teto`);
+
     }
     await page.close();
   }
+  if (falhasVisuais.length) throw new Error(`regressão visual acima do teto — ${falhasVisuais.join("; ")}`);
   console.log("elevacao-ui: OK (3 viewports)");
 } finally {
   if (browser) await browser.close();
