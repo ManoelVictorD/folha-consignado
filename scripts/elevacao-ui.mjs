@@ -91,7 +91,9 @@ try {
   const estiloFonte = `
     @font-face { font-family: "FonteElevacao"; font-weight: 400; src: url(data:font/woff2;base64,${fonte("fonte-elevacao.woff2")}) format("woff2"); }
     @font-face { font-family: "FonteElevacao"; font-weight: 700; src: url(data:font/woff2;base64,${fonte("fonte-elevacao-Bold.woff2")}) format("woff2"); }
-    * { font-family: "FonteElevacao", sans-serif !important; }`;
+    * { font-family: "FonteElevacao", sans-serif !important; }
+    html, body { scrollbar-width: none !important; }
+    ::-webkit-scrollbar { width: 0 !important; height: 0 !important; }`;
 
   for (const viewport of VIEWPORTS) {
     const page = await browser.newPage({
