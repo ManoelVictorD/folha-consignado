@@ -1,0 +1,25 @@
+# Dependências e build
+node_modules/
+dist/
+dist-electron/
+release/
+coverage/
+*.tsbuildinfo
+
+# Dados locais da folha — NUNCA entram no repo (contratos e salários
+# vivem só na máquina do DP; é dado pessoal e financeiro).
+folha-consignado-estado.json
+folha-consignado-data/
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Elevação onda 8 (artefatos gerados)
+.stryker-tmp/

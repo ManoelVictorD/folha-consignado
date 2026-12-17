@@ -1,0 +1,215 @@
+/* Folha Consignado — identidade "mesa do DP":
+   papel de holerite bege-listrado, tinta azul-caneta e carimbo verde
+   "conferido". Tokens versionados (docs/DESIGN.md); nenhum hex solto
+   fora daqui. Personalidade: grade de conferência pautada como folha
+   de holerite contínua, anotações à caneta e carimbo rotacionado. */
+:root {
+  --papel: #f7f1de;
+  --papel-claro: #fffaf0;
+  --listra: #efe3c2;
+  --tinta: #1d3f8f;
+  --tinta-forte: #122a66;
+  --tinta-suave: #3c5aa8;
+  --carimbo: #1e7d46;
+  --carimbo-fundo: #e3f2e6;
+  --alerta: #9a3412;
+  --alerta-fundo: #fdeeda;
+  --erro: #991b1b;
+  --erro-fundo: #fde8e8;
+  --linha: #d8c690;
+  --texto: #2b2413;
+  --texto-suave: #5c5136;
+  --raio: 10px;
+  --espaco-1: 0.5rem;
+  --espaco-2: 1rem;
+  --espaco-3: 1.5rem;
+  --fonte: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --fonte-numero: "Consolas", "SF Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--fonte);
+  color: var(--texto);
+  background:
+    repeating-linear-gradient(to bottom, var(--papel) 0 34px, var(--listra) 34px 68px);
+  line-height: 1.55;
+}
+
+.mesa {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--espaco-3) var(--espaco-2) 3rem;
+  display: grid;
+  gap: var(--espaco-3);
+}
+
+.holerite-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--espaco-3);
+  background: var(--papel-claro);
+  border: 2px dashed var(--linha);
+  border-radius: var(--raio);
+  padding: var(--espaco-3);
+}
+
+.rubrica {
+  margin: 0;
+  color: var(--tinta);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.82rem;
+}
+
+h1 {
+  margin: 0.2rem 0;
+  color: var(--tinta-forte);
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 1.05;
+}
+
+.subtitulo { margin: 0; max-width: 62ch; color: var(--texto-suave); }
+
+.carimbo {
+  flex: 0 0 auto;
+  transform: rotate(-6deg);
+  border: 3px solid var(--carimbo);
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.carimbo-ok { color: var(--carimbo); background: var(--carimbo-fundo); }
+.carimbo-pendente { color: var(--alerta); border-color: var(--alerta); background: var(--alerta-fundo); }
+
+.folha {
+  min-width: 0;
+  background: var(--papel-claro);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  padding: var(--espaco-3);
+  box-shadow: 0 2px 0 var(--linha);
+}
+
+.folha h2 { margin-top: 0; color: var(--tinta-forte); }
+.folha h3 { color: var(--erro); }
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--espaco-2);
+  align-items: end;
+}
+
+label { display: grid; gap: 0.35rem; font-weight: 600; color: var(--tinta-forte); }
+
+input, textarea {
+  font: inherit;
+  color: var(--texto);
+  background: #fff;
+  border: 1.5px solid var(--tinta-suave);
+  border-radius: 6px;
+  padding: 0.55rem 0.7rem;
+  width: 100%;
+}
+
+textarea { font-family: var(--fonte-numero); font-size: 0.9rem; }
+
+input:focus-visible, textarea:focus-visible, button:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.acoes { display: flex; flex-wrap: wrap; gap: var(--espaco-1); margin: var(--espaco-2) 0; }
+
+button, .botao-arquivo {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 6px;
+  border: 2px solid var(--tinta-forte);
+  background: var(--tinta);
+  color: #fff;
+  padding: 0.6rem 1rem;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+button.secundario { background: transparent; color: var(--tinta-forte); }
+button:hover, .botao-arquivo:hover { filter: brightness(1.12); }
+.botao-arquivo input { display: none; }
+
+.nota, .vazio { color: var(--texto-suave); }
+.sucesso { color: var(--carimbo); font-weight: 700; }
+.alerta {
+  background: var(--alerta-fundo);
+  border: 2px solid var(--alerta);
+  color: var(--alerta);
+  border-radius: var(--raio);
+  padding: var(--espaco-2);
+  font-weight: 700;
+}
+
+.erros { background: var(--erro-fundo); border: 1.5px solid var(--erro); border-radius: var(--raio); padding: var(--espaco-2); }
+.erros ul { margin: 0; padding-left: 1.2rem; }
+
+.resumo { font-weight: 700; color: var(--tinta-forte); }
+
+.tabela-rolavel { overflow-x: auto; }
+
+table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 0.95rem; }
+th, td { text-align: left; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--linha); }
+th { color: var(--tinta-forte); background: var(--listra); }
+tbody tr:nth-child(even) { background: var(--papel); }
+td { font-variant-numeric: tabular-nums; }
+.linha-excede td, .linha-sem-remuneracao td { background: var(--erro-fundo); font-weight: 600; }
+.linha-no-limite td { background: var(--alerta-fundo); }
+
+.excecoes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espaco-1); }
+.excecoes li { border-left: 6px solid var(--alerta); background: var(--alerta-fundo); padding: 0.7rem 1rem; border-radius: 0 6px 6px 0; }
+.excecoes li.excecao-bloqueante { border-left-color: var(--erro); background: var(--erro-fundo); }
+
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espaco-1); }
+.checklist li {
+  display: grid;
+  grid-template-columns: 1fr minmax(140px, 220px);
+  gap: var(--espaco-2);
+  align-items: center;
+  border-bottom: 1px dashed var(--linha);
+  padding-bottom: var(--espaco-1);
+}
+.checklist label { display: flex; gap: 0.6rem; align-items: flex-start; font-weight: 500; color: var(--texto); }
+.checklist input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--carimbo); }
+
+.trilha { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.4rem; }
+.trilha-acao { font-weight: 700; color: var(--tinta); }
+.trilha-hash { font-family: var(--fonte-numero); color: var(--texto-suave); font-size: 0.85rem; }
+
+.rodape { color: var(--texto-suave); font-size: 0.92rem; }
+
+code { overflow-wrap: anywhere; font-family: var(--fonte-numero); background: var(--listra); padding: 0.05rem 0.3rem; border-radius: 4px; }
+
+@media (max-width: 720px) {
+  .holerite-topo { flex-direction: column; }
+  .checklist li { grid-template-columns: 1fr; }
+  .mesa { padding: var(--espaco-2) var(--espaco-1) 2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+@media print {
+  body { background: #fff; }
+  .acoes, .botao-arquivo { display: none; }
+  .folha { box-shadow: none; break-inside: avoid; }
+}

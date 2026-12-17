@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="10" fill="#f7f1de"/>
+  <rect y="14" width="64" height="9" fill="#efe3c2"/>
+  <rect y="32" width="64" height="9" fill="#efe3c2"/>
+  <rect y="50" width="64" height="9" fill="#efe3c2"/>
+  <text x="32" y="27" font-family="Segoe UI, sans-serif" font-size="16" font-weight="bold" fill="#1d3f8f" text-anchor="middle">35%</text>
+  <g transform="rotate(-8 32 46)">
+    <rect x="8" y="38" width="48" height="16" rx="3" fill="none" stroke="#1e7d46" stroke-width="3"/>
+    <text x="32" y="50" font-family="Segoe UI, sans-serif" font-size="9" font-weight="bold" fill="#1e7d46" text-anchor="middle">CONFERIDO</text>
+  </g>
+</svg>
