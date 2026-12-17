@@ -17,7 +17,7 @@ remoto nem rede no app. Nascimento em 2026-12-17 já com o piso dos 694
 | 5 | Sistema | Build web + Electron + pacote AppImage/deb com teste de fumaça no CI; demo com uptime e verificação de conteúdo |
 | 6 | E2E/UI | Demo em Chromium headless: fluxo importar→conferir→checklist, 0 console, 0 rede externa — `scripts/console-check.mjs` no CI. GAP: E2E do desktop instalado, dono Pôti, prazo 2026-12-24 |
 | 7 | Acessibilidade | axe-core em `scripts/elevacao-ui.mjs` nos 3 viewports, falha em critical/serious; medido no nascimento: 0 violações |
-| 8 | Visual/regressão | Screenshot vs baselines versionadas 1440×900, 1024×768 e 900×620 (janela máxima/média/mínima), diff máx 2%, fonte determinística versionada; screenshots olhados no nascimento |
+| 8 | Visual/regressão | Screenshot vs baselines versionadas 1440×900, 1024×768 e 900×620 (janela máxima/média/mínima), diff máx 2%, fonte determinística versionada; baselines geradas no runner do CI e olhadas na revisão visual do nascimento (métrica de fonte do Chrome do runner difere da máquina local — diff medido de 21,49% com a baseline local, corrigido adotando a baseline do ambiente que é o gate) |
 | 9 | Performance | Budget em `scripts/elevacao-ui.mjs`: medido 317.009 bytes, budget ratchet 398.630 (+25%), load ≤ 20.000 ms; pacote desktop provado no CI |
 | 10 | Carga | N/A — sem servidor próprio; demo estática no Pages, cálculo local de usuário único |
 | 11 | Estresse | CSV até 2 MB/5.000 linhas com recusa limpa; arquivo de 2.000 contratos válidos confere no teste; JSON até 5 MB |
