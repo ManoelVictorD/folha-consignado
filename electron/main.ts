@@ -5,7 +5,8 @@
 // Nenhuma requisição de rede é feita pelo app: contrato e salário de
 // funcionário não saem da máquina do DP.
 import { app, BrowserWindow, ipcMain, session, shell } from 'electron';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, constants, copyFileSync, fstatSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { estadoSchema } from '../src/lib/validate';
 
@@ -15,8 +16,27 @@ const LIMITE_ESTADO_BYTES = 64 * 1024 * 1024;
 // criada ANTES de qualquer sobrescrita (auditoria 17/12).
 function guardarBackupIlegivel(caminho: string): string {
   const carimbo = new Date().toISOString().replace(/[:.]/g, '-');
-  const destino = `${caminho}.ilegivel-${carimbo}.bak`;
-  try { copyFileSync(caminho, destino); return destino; } catch { return ''; }
+  const destino = `${caminho}.ilegivel-${carimbo}-${randomUUID()}.bak`;
+  // COPYFILE_EXCL: nunca sobrescreve backup existente nem segue destino
+  // plantado entre a escolha do nome e a copia (CWE-367).
+  try { copyFileSync(caminho, destino, constants.COPYFILE_EXCL); return destino; } catch { return ''; }
+}
+
+// Leitura por descritor unico: fstat e leitura sobre o MESMO fd, sem
+// checagem por caminho antes de abrir (js/file-system-race,
+// CodeQL #5) e sem ler arquivo acima do teto para a memoria.
+function lerEstadoBruto(caminho: string): string | null {
+  let fd: number;
+  try { fd = openSync(caminho, 'r'); } catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw erro;
+  }
+  try {
+    if (fstatSync(fd).size > LIMITE_ESTADO_BYTES) {
+      throw new Error('estado acima do limite de tamanho');
+    }
+    return readFileSync(fd, 'utf-8');
+  } finally { closeSync(fd); }
 }
 
 function remetenteConfiavel(evento: { senderFrame?: { url?: string } | null }): boolean {
@@ -67,12 +87,9 @@ app.whenReady().then(() => {
   ipcMain.handle('estado:carregar', (evento) => {
     if (!remetenteConfiavel(evento)) return null;
     const caminho = caminhoEstado();
-    if (!existsSync(caminho)) return null;
     try {
-      if (statSync(caminho).size > LIMITE_ESTADO_BYTES) {
-        return { folhaEstadoIlegivel: true, backup: guardarBackupIlegivel(caminho) };
-      }
-      const bruto = readFileSync(caminho, 'utf-8');
+      const bruto = lerEstadoBruto(caminho);
+      if (bruto === null) return null;
       const parsed = estadoSchema.safeParse(JSON.parse(bruto));
       if (parsed.success) return parsed.data;
       return { folhaEstadoIlegivel: true, backup: guardarBackupIlegivel(caminho) };
@@ -89,14 +106,21 @@ app.whenReady().then(() => {
     if (Buffer.byteLength(conteudo, 'utf-8') > LIMITE_ESTADO_BYTES) return false;
     const caminho = caminhoEstado();
     // Nunca sobrescrever um estado existente ilegível sem backup datado.
-    if (existsSync(caminho)) {
-      try {
-        const atual = estadoSchema.safeParse(JSON.parse(readFileSync(caminho, 'utf-8')));
+    try {
+      const brutoAtual = lerEstadoBruto(caminho);
+      if (brutoAtual !== null) {
+        const atual = estadoSchema.safeParse(JSON.parse(brutoAtual));
         if (!atual.success) guardarBackupIlegivel(caminho);
-      } catch { guardarBackupIlegivel(caminho); }
-    }
-    const temporario = `${caminho}.tmp`;
-    writeFileSync(temporario, conteudo, { encoding: 'utf-8', mode: 0o600 });
+      }
+    } catch { guardarBackupIlegivel(caminho); }
+    // Temporario imprevisivel criado com O_EXCL 0600 (symlink plantado
+    // nao e seguido), fsync antes do rename atomico.
+    const temporario = `${caminho}.tmp-${randomUUID()}`;
+    const fd = openSync(temporario, 'wx', 0o600);
+    try {
+      writeSync(fd, conteudo, null, 'utf-8');
+      fsyncSync(fd);
+    } finally { closeSync(fd); }
     renameSync(temporario, caminho);
     return true;
   });

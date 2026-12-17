@@ -1,5 +1,11 @@
 # Changelog — Folha Consignado
 
+## Fechamento da quíntupla — 2026-12-17
+
+- Estado do Electron sem race (CodeQL js/file-system-race): leitura por descritor único com teto antes de ler, temporário imprevisível O_EXCL 0600 com fsync e backup com COPYFILE_EXCL.
+- CSV: campo entre aspas com quebra de linha é um só registro; coluna duplicada no cabeçalho e aspas não fechadas recusam a importação.
+- `docs/ESPECIALISTAS.md` com ESP-01–21 (A110/F93).
+
 ## Correções da auditoria quíntupla — 2026-12-17
 
 - Valor em milhar pt-BR sem centavos (`1.234`) lido como R$ 1.234,00,

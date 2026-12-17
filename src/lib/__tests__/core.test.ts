@@ -82,6 +82,17 @@ describe('CSV de contratos', () => {
     expect(erros).toHaveLength(5);
     expect(erros.join(' ')).toContain('parcela inválida');
   });
+  it('campo entre aspas com quebra de linha e um so registro; coluna duplicada recusa', () => {
+    const cab = 'matricula;nome;contrato;instituicao;parcela;remuneracao_disponivel;competencia;situacao;parcelas_restantes';
+    const multi = cab + '\n1;"Ana\nSouza";CT-1;Banco;100,00;1.000,00;2026-12;ativo;3';
+    const r = parseContratosCsv(multi);
+    expect(r.erros).toEqual([]);
+    expect(r.contratos[0].nome).toContain('Ana');
+    const dup = cab + ';nome\n1;Ana;CT-1;Banco;100,00;1.000,00;2026-12;ativo;3;Outra';
+    expect(parseContratosCsv(dup).erros[0]).toContain('duplicada');
+    const aberta = cab + '\n1;"Ana;CT-1;Banco;100,00;1.000,00;2026-12;ativo;3';
+    expect(parseContratosCsv(aberta).erros[0]).toContain('aspas');
+  });
 });
 
 describe('conferência', () => {

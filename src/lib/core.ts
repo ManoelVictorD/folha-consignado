@@ -214,6 +214,29 @@ function dividirLinhaCsv(linha: string, delimitador: string): string[] {
   return campos.map((campo) => campo.trim());
 }
 
+// Registros CSV respeitando aspas: campo entre aspas pode conter quebra
+// de linha (exportacao de planilha), entao dividir por linha antes de
+// olhar as aspas corrompia o registro (auditoria quintupla 17/12).
+function dividirRegistrosCsv(texto: string): string[] | null {
+  const registros: string[] = [];
+  let atual = '';
+  let emAspas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (emAspas) {
+      atual += c;
+      if (c === '"') {
+        if (texto[i + 1] === '"') { atual += texto[++i]; } else { emAspas = false; }
+      }
+    } else if (c === '"') { emAspas = true; atual += c; }
+    else if (c === '\n') { registros.push(atual.replace(/\r$/, '')); atual = ''; }
+    else { atual += c; }
+  }
+  if (emAspas) return null;
+  if (atual.trim() !== '') registros.push(atual.replace(/\r$/, ''));
+  return registros.filter((r) => r.trim() !== '');
+}
+
 export interface ResultadoImportacao {
   contratos: Contrato[];
   erros: string[];
@@ -231,7 +254,10 @@ export function parseContratosCsv(texto: string): ResultadoImportacao {
   if (texto.includes('\0')) {
     return { contratos, erros: ['Arquivo contém byte nulo: não é um CSV de texto válido.'] };
   }
-  const linhas = texto.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim() !== '');
+  const linhas = dividirRegistrosCsv(texto.replace(/^\uFEFF/, ''));
+  if (linhas === null) {
+    return { contratos, erros: ['Arquivo com aspas não fechadas: confira os campos entre aspas.'] };
+  }
   if (linhas.length === 0) return { contratos, erros: ['Arquivo vazio: nenhuma linha para importar.'] };
   if (linhas.length > LIMITES.csvLinhas + 1) {
     return { contratos, erros: [`Arquivo com linhas demais (limite de ${LIMITES.csvLinhas} contratos por importação).`] };
@@ -241,6 +267,10 @@ export function parseContratosCsv(texto: string): ResultadoImportacao {
   const colunas = dividirLinhaCsv(cabecalhoBruto, delimitador).map(
     (nome) => ALIASES[semAcento(nome).replace(/\s+/g, '_')],
   );
+  const mapeadas = colunas.filter((campo) => campo !== undefined);
+  if (new Set(mapeadas).size !== mapeadas.length) {
+    return { contratos, erros: ['Cabeçalho com coluna duplicada: cada coluna pode aparecer uma só vez.'] };
+  }
   const faltantes = OBRIGATORIAS.filter((campo) => !colunas.includes(campo));
   if (faltantes.length > 0) {
     return {
