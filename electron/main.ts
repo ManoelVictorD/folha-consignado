@@ -5,11 +5,24 @@
 // Nenhuma requisição de rede é feita pelo app: contrato e salário de
 // funcionário não saem da máquina do DP.
 import { app, BrowserWindow, ipcMain, session, shell } from 'electron';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { estadoSchema } from '../src/lib/validate';
 
 const LIMITE_ESTADO_BYTES = 64 * 1024 * 1024;
+
+// Backup/quarentena do estado ilegível: cópia datada ao lado do original,
+// criada ANTES de qualquer sobrescrita (auditoria 17/12).
+function guardarBackupIlegivel(caminho: string): string {
+  const carimbo = new Date().toISOString().replace(/[:.]/g, '-');
+  const destino = `${caminho}.ilegivel-${carimbo}.bak`;
+  try { copyFileSync(caminho, destino); return destino; } catch { return ''; }
+}
+
+function remetenteConfiavel(evento: { senderFrame?: { url?: string } | null }): boolean {
+  const url = evento.senderFrame?.url ?? '';
+  return url.startsWith('file://') && url.includes('/dist/index.html');
+}
 
 function caminhoEstado(): string {
   const dir = app.getPath('userData');
@@ -29,7 +42,7 @@ function criarJanela(): void {
   });
   janela.webContents.on('will-navigate', (evento) => evento.preventDefault());
   janela.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://github.com/ManoelVictorD/folha-consignado')) {
+    if (url === 'https://github.com/ManoelVictorD/folha-consignado' || url.startsWith('https://github.com/ManoelVictorD/folha-consignado/')) {
       void shell.openExternal(url);
     }
     return { action: 'deny' };
@@ -51,23 +64,37 @@ app.whenReady().then(() => {
     });
   });
 
-  ipcMain.handle('estado:carregar', () => {
+  ipcMain.handle('estado:carregar', (evento) => {
+    if (!remetenteConfiavel(evento)) return null;
     const caminho = caminhoEstado();
     if (!existsSync(caminho)) return null;
     try {
+      if (statSync(caminho).size > LIMITE_ESTADO_BYTES) {
+        return { folhaEstadoIlegivel: true, backup: guardarBackupIlegivel(caminho) };
+      }
       const bruto = readFileSync(caminho, 'utf-8');
-      if (bruto.length > LIMITE_ESTADO_BYTES) return null;
       const parsed = estadoSchema.safeParse(JSON.parse(bruto));
-      return parsed.success ? parsed.data : null;
-    } catch { return null; }
+      if (parsed.success) return parsed.data;
+      return { folhaEstadoIlegivel: true, backup: guardarBackupIlegivel(caminho) };
+    } catch {
+      return { folhaEstadoIlegivel: true, backup: guardarBackupIlegivel(caminho) };
+    }
   });
 
-  ipcMain.handle('estado:salvar', (_evento, estado: unknown) => {
+  ipcMain.handle('estado:salvar', (evento, estado: unknown) => {
+    if (!remetenteConfiavel(evento)) return false;
     const parsed = estadoSchema.safeParse(estado);
     if (!parsed.success) return false;
     const conteudo = JSON.stringify(parsed.data);
-    if (conteudo.length > LIMITE_ESTADO_BYTES) return false;
+    if (Buffer.byteLength(conteudo, 'utf-8') > LIMITE_ESTADO_BYTES) return false;
     const caminho = caminhoEstado();
+    // Nunca sobrescrever um estado existente ilegível sem backup datado.
+    if (existsSync(caminho)) {
+      try {
+        const atual = estadoSchema.safeParse(JSON.parse(readFileSync(caminho, 'utf-8')));
+        if (!atual.success) guardarBackupIlegivel(caminho);
+      } catch { guardarBackupIlegivel(caminho); }
+    }
     const temporario = `${caminho}.tmp`;
     writeFileSync(temporario, conteudo, { encoding: 'utf-8', mode: 0o600 });
     renameSync(temporario, caminho);

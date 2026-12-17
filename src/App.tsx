@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  REGRAS, conferir, csvExemplo, exportarConferenciaCsv, formatarBRL,
+  LIMITES, REGRAS, conferir, csvExemplo, exportarConferenciaCsv, formatarBRL,
   formatarPercentualBps, parseContratosCsv, registrarEvento, regraVencida,
-  relatorioTexto, verificarTrilha, type Estado,
+  relatorioTexto, trilhaTruncada, verificarTrilha, type Estado,
 } from './lib/core';
 import { ESTADO_DEMO, ESTADO_VAZIO } from './lib/demo';
-import { estadoSchema } from './lib/validate';
+import { estadoSchema, importarJSON } from './lib/validate';
 
 declare global {
   interface Window {
@@ -18,6 +18,8 @@ declare global {
 }
 
 const CHAVE_LOCAL = 'folha-consignado-estado-v1';
+const CHAVE_BACKUP_LOCAL = 'folha-consignado-estado-backup-v1';
+const LIMITE_BACKUP_BYTES = 5_000_000;
 const ROTULO_SITUACAO: Record<string, string> = {
   ok: 'Dentro do limite',
   'no-limite': 'Exatamente no limite de 35%',
@@ -42,7 +44,13 @@ export default function App() {
   const [mensagem, setMensagem] = useState('');
   const [erros, setErros] = useState<string[]>([]);
   const [carregando, setCarregando] = useState(true);
+  // Estado salvo ilegível/inválido: erro visível, salvamento bloqueado e
+  // backup guardado — nunca substituído pelo exemplo nem sobrescrito em
+  // silêncio (auditoria 17/12).
+  const [erroCarga, setErroCarga] = useState('');
+  const [backupIlegivel, setBackupIlegivel] = useState('');
   const carregou = useRef(false);
+  const bloqueadoSalvar = useRef(false);
 
   const resultado = useMemo(
     () => conferir(estado.contratos, estado.competencia, estado.anteriores),
@@ -56,13 +64,49 @@ export default function App() {
     let ativo = true;
     async function carregar() {
       try {
-        const bruto = window.folhaConsignado
-          ? await window.folhaConsignado.carregarEstado()
-          : JSON.parse(localStorage.getItem(CHAVE_LOCAL) ?? 'null');
-        const parsed = estadoSchema.safeParse(bruto);
-        if (ativo && parsed.success) setEstado(parsed.data);
+        if (window.folhaConsignado) {
+          const bruto = await window.folhaConsignado.carregarEstado();
+          if (!ativo) return;
+          if (bruto === null || bruto === undefined) return; // sem estado salvo: exemplo
+          const marcador = bruto as { folhaEstadoIlegivel?: unknown; backup?: unknown };
+          if (marcador && typeof marcador === 'object' && marcador.folhaEstadoIlegivel === true) {
+            bloqueadoSalvar.current = true;
+            setEstado(ESTADO_VAZIO);
+            setBackupIlegivel(typeof marcador.backup === 'string' ? marcador.backup : '');
+            setErroCarga('O estado salvo neste aparelho está ilegível ou inválido e NÃO foi substituído pelo exemplo nem sobrescrito. Um backup do arquivo original foi guardado. Baixe/guarde esse backup ou comece uma mesa nova de forma explícita abaixo.');
+            return;
+          }
+          const parsed = estadoSchema.safeParse(bruto);
+          if (parsed.success) { setEstado(parsed.data); return; }
+          bloqueadoSalvar.current = true;
+          setEstado(ESTADO_VAZIO);
+          setBackupIlegivel(JSON.stringify(bruto));
+          setErroCarga('O estado salvo neste aparelho está inválido e NÃO foi substituído pelo exemplo nem sobrescrito. Baixe o backup abaixo ou comece uma mesa nova de forma explícita.');
+          return;
+        }
+        const textoSalvo = localStorage.getItem(CHAVE_LOCAL);
+        if (textoSalvo === null) return; // primeira visita: exemplo fictício
+        let bruto: unknown;
+        try {
+          bruto = JSON.parse(textoSalvo);
+        } catch {
+          bruto = undefined;
+        }
+        const parsed = bruto === undefined ? null : estadoSchema.safeParse(bruto);
+        if (!ativo) return;
+        if (parsed?.success) { setEstado(parsed.data); return; }
+        // Ilegível/inválido: quarentena em chave de backup, mesa vazia,
+        // salvamento bloqueado até decisão explícita da pessoa.
+        try { localStorage.setItem(CHAVE_BACKUP_LOCAL, textoSalvo); } catch { /* backup também vai para download */ }
+        bloqueadoSalvar.current = true;
+        setEstado(ESTADO_VAZIO);
+        setBackupIlegivel(textoSalvo);
+        setErroCarga('O estado salvo neste aparelho está ilegível ou inválido e NÃO foi substituído pelo exemplo nem sobrescrito. Ele foi guardado em backup. Baixe o backup abaixo ou comece uma mesa nova de forma explícita.');
       } catch {
-        // Estado ilegível degrada para o exemplo fictício, sem travar a mesa.
+        if (!ativo) return;
+        bloqueadoSalvar.current = true;
+        setEstado(ESTADO_VAZIO);
+        setErroCarga('Não foi possível ler o estado salvo neste aparelho. Nada foi substituído pelo exemplo nem sobrescrito, e o salvamento automático está bloqueado até você decidir abaixo.');
       } finally {
         carregou.current = true;
         if (ativo) setCarregando(false);
@@ -73,7 +117,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!carregou.current) return;
+    if (!carregou.current || bloqueadoSalvar.current) return;
     if (window.folhaConsignado) {
       void window.folhaConsignado.salvarEstado(estado);
     } else {
@@ -103,7 +147,62 @@ export default function App() {
 
   async function importarArquivo(arquivo: File | undefined, destino: 'atual' | 'anterior') {
     if (!arquivo) return;
+    if (arquivo.size > LIMITES.csvCaracteres) {
+      setErros([`Arquivo grande demais (limite de ${LIMITES.csvCaracteres} caracteres). Divida por competência.`]);
+      setMensagem('Nada foi importado: arquivo acima do limite.');
+      return;
+    }
     importar(await arquivo.text(), destino);
+  }
+
+  function guardarBackupAtual(motivo: string) {
+    const conteudo = JSON.stringify(estado, null, 2);
+    try { localStorage.setItem(CHAVE_BACKUP_LOCAL, conteudo); } catch { /* download abaixo é o backup */ }
+    baixar(`backup-folha-consignado-${estado.competencia}-${motivo}.json`, conteudo, 'application/json');
+  }
+
+  // Ação destrutiva: confirmação + backup baixado + trilha preservada com o
+  // evento registrado (auditoria 17/12). Cancelar não muda nada.
+  function substituirMesa(novo: Estado, acao: string, detalhe: string, pergunta: string, mensagemOk: string) {
+    if (!window.confirm(pergunta)) {
+      setMensagem('Ação cancelada: a mesa atual foi mantida, sem apagar nada.');
+      return;
+    }
+    guardarBackupAtual(acao);
+    aplicar({ ...novo, trilha: estado.trilha }, acao, `${detalhe} Backup JSON da mesa anterior baixado antes da substituição.`);
+    setMensagem(mensagemOk);
+    setErros([]);
+  }
+
+  async function importarBackupJson(arquivo: File | undefined) {
+    if (!arquivo) return;
+    if (arquivo.size > LIMITE_BACKUP_BYTES) {
+      setErros(['Backup JSON grande demais (limite de 5 MB). Nada foi importado.']);
+      return;
+    }
+    const importado = importarJSON(await arquivo.text());
+    if (!importado) {
+      setErros(['Backup JSON inválido ou de versão incompatível. Nada foi importado e a mesa atual foi mantida.']);
+      setMensagem('Importação de backup recusada: mesa atual mantida.');
+      return;
+    }
+    substituirMesa(
+      importado, 'estado-importado',
+      `Estado restaurado de backup JSON (${importado.contratos.length} contrato(s), competência ${importado.competencia}).`,
+      'Restaurar este backup substitui a mesa atual. Um backup JSON da mesa atual será baixado antes. Continuar?',
+      'Backup restaurado: confira a grade e as exceções antes de lançar.',
+    );
+  }
+
+  function comecarMesaNovaAposErro() {
+    if (!window.confirm('Começar uma mesa nova? O estado ilegível continua guardado em backup e só será substituído a partir de agora, por esta decisão explícita.')) return;
+    bloqueadoSalvar.current = false;
+    setErroCarga('');
+    aplicar(
+      { ...ESTADO_VAZIO, trilha: [] }, 'mesa-nova-apos-estado-ilegivel',
+      'Mesa nova começada por decisão explícita após estado salvo ilegível; backup do original preservado.',
+    );
+    setMensagem('Mesa nova começada. O backup do estado ilegível foi preservado.');
   }
 
   return (
@@ -130,6 +229,22 @@ export default function App() {
         </p>
       )}
 
+      {erroCarga && (
+        <div className="alerta" role="alert">
+          <p>{erroCarga}</p>
+          <div className="acoes">
+            {backupIlegivel && (
+              <button type="button" onClick={() => baixar('backup-estado-ilegivel-folha-consignado.json', backupIlegivel, 'application/json')}>
+                Baixar backup do estado ilegível
+              </button>
+            )}
+            <button type="button" className="secundario" onClick={comecarMesaNovaAposErro}>
+              Começar mesa nova (backup preservado)
+            </button>
+          </div>
+        </div>
+      )}
+
       {vencida && (
         <p className="alerta" role="alert">
           As regras conferidas em {REGRAS.conferidaEm} venceram em {REGRAS.validadeAte}:
@@ -137,6 +252,7 @@ export default function App() {
         </p>
       )}
 
+      <fieldset disabled={carregando || erroCarga !== ''} className="mesa-campos">
       <section className="folha" aria-labelledby="titulo-empresa">
         <h2 id="titulo-empresa">Competência em conferência</h2>
         <div className="campos">
@@ -158,10 +274,10 @@ export default function App() {
             />
           </label>
           <div className="acoes">
-            <button type="button" onClick={() => { setEstado(ESTADO_DEMO); setMensagem('Exemplo fictício carregado.'); setErros([]); }}>
+            <button type="button" onClick={() => substituirMesa(ESTADO_DEMO, 'exemplo-carregado', 'Exemplo fictício carregado substituindo a mesa.', 'Carregar o exemplo fictício substitui a mesa atual. Um backup JSON da mesa atual será baixado antes. Continuar?', 'Exemplo fictício carregado. Backup da mesa anterior baixado.')}>
               Carregar exemplo fictício
             </button>
-            <button type="button" className="secundario" onClick={() => { setEstado(ESTADO_VAZIO); setMensagem('Mesa limpa: importe o arquivo de contratos.'); setErros([]); }}>
+            <button type="button" className="secundario" onClick={() => substituirMesa(ESTADO_VAZIO, 'mesa-limpa', 'Mesa limpa por decisão explícita.', 'Limpar a mesa apaga os contratos em conferência. Um backup JSON da mesa atual será baixado antes. Continuar?', 'Mesa limpa: importe o arquivo de contratos. Backup da mesa anterior baixado.')}>
               Limpar mesa
             </button>
           </div>
@@ -307,6 +423,13 @@ export default function App() {
           <button type="button" className="secundario" onClick={() => baixar(`relatorio-${estado.competencia}.txt`, relatorioTexto(estado, resultado), 'text/plain')}>
             Exportar relatório com trilha
           </button>
+          <button type="button" className="secundario" onClick={() => { guardarBackupAtual('manual'); setMensagem('Backup JSON da mesa atual baixado.'); }}>
+              Exportar backup JSON
+          </button>
+          <label className="botao-arquivo">
+              Importar backup JSON
+            <input type="file" accept=".json,application/json" onChange={(e) => void importarBackupJson(e.target.files?.[0])} />
+          </label>
         </div>
       </section>
 
@@ -314,7 +437,11 @@ export default function App() {
         <h2 id="titulo-trilha">Trilha de auditoria</h2>
         <p className="nota">
           Cada importação e cada item do checklist entra na trilha encadeada por hash
-          ({verificarTrilha(estado.trilha) ? 'cadeia íntegra' : 'CADEIA QUEBRADA — confira o arquivo de estado'}).
+          ({verificarTrilha(estado.trilha)
+            ? (trilhaTruncada(estado.trilha)
+              ? `cadeia íntegra, truncada com checkpoint verificável até seq ${trilhaTruncada(estado.trilha)?.seq}`
+              : 'cadeia íntegra')
+            : 'CADEIA QUEBRADA — confira o arquivo de estado'}).
         </p>
         {estado.trilha.length === 0 ? (
           <p className="vazio">Nenhum evento ainda nesta mesa.</p>
@@ -329,6 +456,8 @@ export default function App() {
           </ol>
         )}
       </section>
+
+      </fieldset>
 
       <footer className="rodape">
         <p>

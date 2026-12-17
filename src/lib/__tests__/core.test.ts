@@ -3,7 +3,7 @@ import {
   conferir, csvExemplo, dataValida, exportarConferenciaCsv, formatarBRL,
   formatarPercentualBps, limiteCentavos, neutralizarFormula, parseContratosCsv,
   parseValorCentavos, registrarEvento, regraVencida, relatorioTexto,
-  verificarTrilha, type Contrato,
+  trilhaTruncada, verificarTrilha, type Contrato, type EventoTrilha,
 } from '../core';
 import { ESTADO_DEMO, ESTADO_VAZIO } from '../demo';
 import { importarJSON } from '../validate';
@@ -27,6 +27,15 @@ describe('dinheiro', () => {
     expect(parseValorCentavos('abc')).toBeNull();
     expect(formatarPercentualBps(3500)).toBe('35,00%');
     expect(formatarPercentualBps(null)).toBe('—');
+  });
+  it('regressão 17/12: milhar pt-BR sem centavos não é lido 1000x menor', () => {
+    expect(parseValorCentavos('1.234')).toBe(123_400);
+    expect(parseValorCentavos('12.345')).toBe(1_234_500);
+    expect(parseValorCentavos('1.234.567')).toBe(123_456_700);
+    expect(parseValorCentavos('R$ 1.234')).toBe(123_400);
+    // Decimal com ponto e 1-2 casas continua decimal, não milhar.
+    expect(parseValorCentavos('1234.56')).toBe(123_456);
+    expect(parseValorCentavos('1.23')).toBe(123);
   });
   it('limite de 35% arredonda para baixo ao centavo', () => {
     expect(limiteCentavos(200_000)).toBe(70_000);
@@ -104,7 +113,10 @@ describe('conferência', () => {
   });
   it('sem remuneração bloqueia; competência divergente avisa', () => {
     const resultado = conferir(
-      [{ ...base, remuneracaoDisponivelCentavos: 0, competencia: '2026-11' }],
+      [
+        { ...base, remuneracaoDisponivelCentavos: 0 },
+        { ...base, contrato: 'CT-2', competencia: '2026-11' },
+      ],
       '2026-12', [],
     );
     expect(resultado.linhas[0].situacao).toBe('sem-remuneracao');
@@ -141,6 +153,29 @@ describe('conferência', () => {
     expect(resultado.linhas.find((l) => l.matricula === '1002')?.situacao).toBe('no-limite');
     expect(resultado.linhas.find((l) => l.matricula === '1003')?.situacao).toBe('excede');
   });
+  it('regressão 17/12: duplicado é contrato+competência, não global', () => {
+    const outraCompetencia = conferir(
+      [base, { ...base, matricula: '2', nome: 'Outra', competencia: '2026-11' }],
+      '2026-12', [],
+    );
+    expect(outraCompetencia.excecoes.map((e) => e.tipo)).not.toContain('duplicado');
+    const mesmaCompetencia = conferir([base, { ...base, matricula: '2' }], '2026-12', []);
+    expect(mesmaCompetencia.excecoes.map((e) => e.tipo)).toContain('duplicado');
+    expect(mesmaCompetencia.totalContratosAtivos).toBe(1);
+  });
+  it('regressão 17/12: outra competência fica fora do total e bloqueia', () => {
+    const resultado = conferir(
+      [{ ...base, competencia: '2026-11' }],
+      '2026-12', [],
+    );
+    expect(resultado.totalDescontoCentavos).toBe(0);
+    expect(resultado.totalContratosAtivos).toBe(0);
+    expect(resultado.linhas[0].situacao).toBe('sem-desconto');
+    const divergente = resultado.excecoes.find((e) => e.tipo === 'competencia-divergente');
+    expect(divergente?.severidade).toBe('bloqueante');
+    expect(divergente?.detalhe).toContain('fora do total');
+    expect(resultado.bloqueantes).toBeGreaterThan(0);
+  });
   it('mesa vazia confere vazia', () => {
     const resultado = conferir([], '2026-12', []);
     expect(resultado.linhas).toEqual([]);
@@ -155,6 +190,28 @@ describe('trilha, exportação e frescor', () => {
     expect(verificarTrilha(trilha)).toBe(true);
     const adulterada = trilha.map((e, i) => (i === 0 ? { ...e, detalhe: 'outro' } : e));
     expect(verificarTrilha(adulterada)).toBe(false);
+  });
+  it('regressão 17/12: trilha truncada em 2000 verifica com checkpoint, não QUEBRADA', () => {
+    let trilha: EventoTrilha[] = [];
+    for (let i = 1; i <= 2005; i++) {
+      trilha = registrarEvento(trilha, 'evento', `detalhe ${i}`, '2026-12-17T10:00:00.000Z');
+    }
+    expect(trilha).toHaveLength(2000);
+    expect(trilhaTruncada(trilha)?.acao).toBe('checkpoint-truncamento');
+    expect(trilha[1].seq).toBe((trilhaTruncada(trilha)?.seq ?? 0) + 1);
+    expect(verificarTrilha(trilha)).toBe(true);
+    const texto = relatorioTexto({ ...ESTADO_DEMO, trilha }, conferir([], '2026-12', []));
+    expect(texto).toContain('íntegra (truncada com checkpoint verificável');
+    expect(texto).not.toContain('QUEBRADA');
+    // Adulterar o checkpoint ou um evento retido quebra a verificação.
+    const checkpointAdulterado = trilha.map((e, i) => (i === 0 ? { ...e, detalhe: 'forjado' } : e));
+    expect(verificarTrilha(checkpointAdulterado)).toBe(false);
+    const retidoAdulterado = trilha.map((e, i) => (i === 10 ? { ...e, detalhe: 'forjado' } : e));
+    expect(verificarTrilha(retidoAdulterado)).toBe(false);
+    // Continuar registrando após truncar mantém a cadeia verificável.
+    const depois = registrarEvento(trilha, 'evento', 'depois', '2026-12-17T11:00:00.000Z');
+    expect(depois).toHaveLength(2000);
+    expect(verificarTrilha(depois)).toBe(true);
   });
   it('exportação neutraliza fórmula e carrega a rubrica 9253', () => {
     expect(neutralizarFormula('=SOMA(A1)')).toBe("'=SOMA(A1)");

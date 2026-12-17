@@ -30,17 +30,17 @@ remoto nem rede no app. Nascimento em 2026-12-17 já com o piso dos 694
 | 18 | Secret scan | Gitleaks histórico completo (`useDefault = true`, trava A51), TruffleHog verified/unknown, secret scanning + push protection |
 | 19 | Fuzz | fast-check no parser CSV, no dinheiro e no limite (`fuzz.test.ts`) |
 | 20 | Pentest | GAP nomeado — sem pentest dedicado (superfície local; adversário cobre importação/IPC); dono Pôti, prazo 2026-12-24 |
-| 21 | Mutação | Stryker em `src/lib/validate.ts`, workflow semanal + manual; score medido 58,33% (7 mortos, 5 sobreviventes), break ratchet 55 |
+| 21 | Mutação | Stryker em `src/lib/core.ts` + `src/lib/validate.ts` + `src/App.tsx` (UI/fiação, sem mutante de string literal), workflow semanal + manual; medido local 17/12: 758/857 mutantes, 210 sobreviventes, 1 timeout (72,3% no trecho; pior caso 63,9%), break honesto 60 abaixo do pior caso provado — score final completo fica para a corrida do CI |
 | 22 | Property-based | Ida-e-volta do dinheiro, limite nunca acima de 35%, excedente coerente — fast-check |
 | 23 | Snapshot | Baselines visuais versionadas + snapshot local sincronizado com o HEAD remoto após o push |
 | 24 | Compatibilidade | Node ≥ 24.24.0, Electron 45, Chromium headless; pacote Linux — GAP: matriz Windows/macOS, dono Pôti, prazo 2026-12-24 |
 | 25 | Dispositivo | GAP nomeado — sem teste em dispositivo real; demo conferida em 390×844 emulado, dono Pôti, prazo 2026-12-24 |
 | 26 | Responsivo | Breakpoint 720px, grade rolável no card, overflow horizontal zero provado nos 3 viewports + 390×844 |
 | 27 | Offline/PWA | Desktop offline por desenho (CSP `connect-src 'none'`); demo não é PWA instalável — N/A cache/sincronização |
-| 28 | Migração/dados | Estado JSON validado por Zod na leitura; incompatível é recusado sem corromper — GAP: migração entre versões com rollback, dono Pôti, prazo 2026-12-24 |
+| 28 | Migração/dados | Estado JSON validado por Zod na leitura; ilegível/inválido é quarentenado em backup, erro visível, salvamento bloqueado e nunca substituído pelo exemplo (regressão 17/12) — GAP: migração entre versões com rollback, dono Pôti, prazo 2026-12-24 |
 | 29 | Contrato de dados | Schema fechado do estado e do CSV documentado, limites e faixas, entradas hostis; exportação neutraliza fórmula |
-| 30 | Backup/restore | Exportar CSV/relatório é o registro do usuário; estado local em JSON 0600 — GAP: restore drill datado, dono Pôti, prazo 2026-12-24 |
-| 31 | Caos/resiliência | Sem rede segue íntegro; estado corrompido degrada para o exemplo sem crash |
+| 30 | Backup/restore | Exportar/importar backup JSON pela interface; limpar/carregar exemplo/restaurar exige confirmação, baixa backup da mesa anterior e registra na trilha (regressão 17/12) — GAP: restore drill datado, dono Pôti, prazo 2026-12-24 |
+| 31 | Caos/resiliência | Sem rede segue íntegro; estado corrompido NÃO vira exemplo: backup em quarentena, erro visível, mesa travada até decisão explícita; trilha truncada em 2.000 verifica com checkpoint/âncora (regressões 17/12) |
 | 32 | Observabilidade | Uptime da demo com conteúdo, canário A49 plantado em 17/12/2026 com trava estrita (presença no README e no THREAT-MODEL, URL nunca acessada), secret scanning, Dependabot alerts; sem telemetria/PII |
 | 33 | Aceitação/UAT | Critérios da dor nos testes: 35% ao centavo, duplicado, encerrado, divergência, checklist e trilha |
 | 34 | Regressão | Suíte completa a cada push/PR; travas canary/A51/console; achado corrigido vira teste |
@@ -51,10 +51,13 @@ remoto nem rede no app. Nascimento em 2026-12-17 já com o piso dos 694
 | 39 | Conformidade LGPD | Minimização: sem CPF, dado só local, exportação explícita, sem cookies/analytics/terceiros |
 | 40 | Firmware/HIL | N/A — nenhum firmware nem hardware envolvido |
 
-Coverage (ratchet medido no nascimento): statements 95,41 / branches
-81,76 / functions 100 / lines 98,55; thresholds travados em
-95/81/99/98 no `vitest.config.ts`, CI roda `npm run test:coverage`.
-Meta de subida: branches ≥ 85 sem baixar nenhum threshold.
+Coverage (ratchet medido em 17/12/2026 com a UI no escopo —
+`src/App.tsx` + `src/lib/**`, correção da auditoria quíntupla):
+statements 92,80 / branches 82,31 / functions 98,79 / lines 96,52
+(menor medição entre corridas); thresholds travados em 92/82/98/96 no `vitest.config.ts`, CI roda
+`npm run test:coverage`. O escopo anterior (só `src/lib/**`) media
+95,41/81,76/100/98,55 sem a fiação da UI. Meta de subida: statements
+≥ 95 com a UI no escopo, sem baixar nenhum threshold.
 
 innerHTML: guarda na suíte reprova `innerHTML`/`outerHTML`/
 `document.write`/`dangerouslySetInnerHTML` em `src`. Monolito de UI:

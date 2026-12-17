@@ -39,9 +39,13 @@ máquina do DP. Baseline aplicada: seção 1 + seção 3 (Desktop, D1–D5) de
   CI bloqueia, release é manual e versionada.
 - **A63 (privacidade por desenho):** `connect-src 'none'`, nenhum
   terceiro, nenhum cookie; uptime da demo só faz GET público.
-- **A64 (resiliência):** estado corrompido/ausente degrada para o exemplo
-  fictício sem crash; arquivo grande demais é recusado com orientação;
-  offline é o modo normal, não o degradado.
+- **A64 (resiliência):** estado ausente abre o exemplo fictício; estado
+  corrompido/inválido nunca é substituído pelo exemplo nem sobrescrito:
+  backup em quarentena (chave local na web, cópia datada no Electron),
+  erro visível e salvamento bloqueado até decisão explícita. Limpar,
+  carregar exemplo e restaurar backup exigem confirmação, baixam backup
+  da mesa anterior e registram na trilha. Arquivo grande demais é
+  recusado antes da leitura; offline é o modo normal.
 
 ## Canary token (A49)
 

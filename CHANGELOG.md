@@ -1,5 +1,20 @@
 # Changelog — Folha Consignado
 
+## Correções da auditoria quíntupla — 2026-12-17
+
+- Valor em milhar pt-BR sem centavos (`1.234`) lido como R$ 1.234,00,
+  não R$ 1,23.
+- Estado salvo ilegível/inválido: backup em quarentena, erro visível,
+  salvamento bloqueado — nunca substituído pelo exemplo nem sobrescrito.
+- Trilha truncada em 2.000 eventos verifica com checkpoint/âncora,
+  sem se declarar quebrada por rotação.
+- Duplicado por contrato+competência; contrato de outra competência
+  fora do total e bloqueando o carimbo.
+- Limpar mesa/carregar exemplo/restaurar backup: confirmação, backup
+  JSON baixado e evento na trilha; exportar/importar backup JSON na UI.
+- Cobertura e mutação passam a incluir a UI/fiação (`src/App.tsx`)
+  além do núcleo, com ratchet/break medidos.
+
 ## 1.0.0 — 2026-12-17
 
 - Nascimento (lote GitHub de 17/12/2026, row 3807, aprovado em

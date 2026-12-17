@@ -143,6 +143,13 @@ export function parseValorCentavos(texto: string): number | null {
   if (typeof texto !== 'string') return null;
   const limpo = texto.trim().replace(/^R\$\s*/i, '');
   if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+(,\d{1,2})?$|^\d+\.\d{1,2}$/.test(limpo)) return null;
+  // Milhar pt-BR sem centavos ("1.234", "12.345", "1.234.567"): o ponto é
+  // separador de milhar, não decimal — regressão da auditoria 17/12, em que
+  // "1.234" era lido como R$ 1,23 (123 centavos) em vez de R$ 1.234,00.
+  if (/^\d{1,3}(\.\d{3})+$/.test(limpo)) {
+    const centavosMilhar = Number(limpo.replace(/\./g, '')) * 100;
+    return centavosMilhar > LIMITES.valorCentavos ? null : centavosMilhar;
+  }
   const normalizado = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo;
   const valor = Number(normalizado);
   if (!Number.isFinite(valor) || valor < 0) return null;
@@ -313,15 +320,18 @@ export function conferir(contratos: Contrato[], competencia: string, anteriores:
   const validos: Contrato[] = [];
 
   for (const contrato of contratos) {
-    if (vistos.has(contrato.contrato)) {
+    // Duplicado é contrato+competência, nunca o número do contrato sozinho
+    // em qualquer competência (auditoria 17/12).
+    const chaveDuplicado = `${contrato.contrato}\u0000${contrato.competencia}`;
+    if (vistos.has(chaveDuplicado)) {
       excecoes.push({
         tipo: 'duplicado', severidade: 'bloqueante',
         matricula: contrato.matricula, contrato: contrato.contrato,
-        detalhe: `Contrato ${contrato.contrato} aparece mais de uma vez no arquivo — contado uma só vez. Confira antes de lançar.`,
+        detalhe: `Contrato ${contrato.contrato} aparece mais de uma vez na competência ${contrato.competencia} — contado uma só vez. Confira antes de lançar.`,
       });
       continue;
     }
-    vistos.add(contrato.contrato);
+    vistos.add(chaveDuplicado);
     if (contrato.situacao === 'encerrado') {
       excecoes.push({
         tipo: 'encerrado', severidade: 'atencao',
@@ -331,22 +341,26 @@ export function conferir(contratos: Contrato[], competencia: string, anteriores:
       continue;
     }
     if (contrato.competencia !== competencia) {
+      // Outra competência NÃO entra no total a descontar desta folha e
+      // bloqueia o carimbo "Conferido" até sair do arquivo (auditoria 17/12).
       excecoes.push({
-        tipo: 'competencia-divergente', severidade: 'atencao',
+        tipo: 'competencia-divergente', severidade: 'bloqueante',
         matricula: contrato.matricula, contrato: contrato.contrato,
-        detalhe: `Contrato ${contrato.contrato} é da competência ${contrato.competencia}, não de ${competencia}.`,
+        detalhe: `Contrato ${contrato.contrato} é da competência ${contrato.competencia}, não de ${competencia} — fora do total a descontar. Retire do arquivo ou troque a competência em conferência.`,
       });
+      continue;
     }
     validos.push(contrato);
   }
 
   if (anteriores.length > 0) {
+    const chaveAnterior = (c: Contrato) => `${c.matricula}\u0000${c.contrato}`;
     const anteriorPorContrato = new Map(
-      anteriores.filter((c) => c.situacao === 'ativo').map((c) => [c.contrato, c]),
+      anteriores.filter((c) => c.situacao === 'ativo').map((c) => [chaveAnterior(c), c]),
     );
-    const atualPorContrato = new Map(validos.map((c) => [c.contrato, c]));
+    const atualPorContrato = new Map(validos.map((c) => [chaveAnterior(c), c]));
     for (const contrato of validos) {
-      const anterior = anteriorPorContrato.get(contrato.contrato);
+      const anterior = anteriorPorContrato.get(chaveAnterior(contrato));
       if (!anterior) {
         excecoes.push({
           tipo: 'novo', severidade: 'atencao',
@@ -362,7 +376,7 @@ export function conferir(contratos: Contrato[], competencia: string, anteriores:
       }
     }
     for (const anterior of anteriorPorContrato.values()) {
-      if (!atualPorContrato.has(anterior.contrato)) {
+      if (!atualPorContrato.has(chaveAnterior(anterior))) {
         excecoes.push({
           tipo: 'saiu', severidade: 'atencao',
           matricula: anterior.matricula, contrato: anterior.contrato,
@@ -457,22 +471,67 @@ function hashCyrb53(texto: string, semente = 0): string {
   return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
 }
 
+export const ACAO_CHECKPOINT_TRILHA = 'checkpoint-truncamento';
+
 export function registrarEvento(trilha: EventoTrilha[], acao: string, detalhe: string, quando: string): EventoTrilha[] {
   const anterior = trilha[trilha.length - 1];
   const seq = (anterior?.seq ?? 0) + 1;
   const hashAnterior = anterior?.hash ?? 'inicio';
   const hash = hashCyrb53(`${seq}|${quando}|${acao}|${detalhe}|${hashAnterior}`);
   const evento: EventoTrilha = { seq, quando, acao, detalhe, hashAnterior, hash };
-  return [...trilha, evento].slice(-LIMITES.trilha);
+  const completa = [...trilha, evento];
+  if (completa.length <= LIMITES.trilha) return completa;
+  // Truncamento com checkpoint/âncora verificável (auditoria 17/12): o
+  // primeiro evento retido é um checkpoint cujo hashAnterior é o hash do
+  // último evento descartado (a âncora) e cujo hash é recalculável dos
+  // próprios campos. O evento seguinte aponta para a mesma âncora, então
+  // verificarTrilha prova a rotação sem declarar a cadeia QUEBRADA.
+  const retidos = completa.slice(-(LIMITES.trilha - 1));
+  const ultimoDescartado = completa[completa.length - retidos.length - 1];
+  const detalheCheckpoint =
+    `Trilha truncada por limite de ${LIMITES.trilha} eventos até seq ${ultimoDescartado.seq}; ` +
+    `hash âncora ${ultimoDescartado.hash}. Eventos anteriores resumidos neste checkpoint.`;
+  const checkpoint: EventoTrilha = {
+    seq: ultimoDescartado.seq,
+    quando: ultimoDescartado.quando,
+    acao: ACAO_CHECKPOINT_TRILHA,
+    detalhe: detalheCheckpoint,
+    hashAnterior: ultimoDescartado.hash,
+    hash: hashCyrb53(
+      `${ultimoDescartado.seq}|${ultimoDescartado.quando}|${ACAO_CHECKPOINT_TRILHA}|${detalheCheckpoint}|${ultimoDescartado.hash}`,
+    ),
+  };
+  return [checkpoint, ...retidos];
+}
+
+export function trilhaTruncada(trilha: EventoTrilha[]): EventoTrilha | null {
+  return trilha[0]?.acao === ACAO_CHECKPOINT_TRILHA ? trilha[0] : null;
 }
 
 export function verificarTrilha(trilha: EventoTrilha[]): boolean {
+  let indice = 0;
   let hashAnterior = 'inicio';
-  for (const evento of trilha) {
+  let seqAnterior = 0;
+  const checkpoint = trilhaTruncada(trilha);
+  if (checkpoint) {
+    const esperadoCheckpoint = hashCyrb53(
+      `${checkpoint.seq}|${checkpoint.quando}|${checkpoint.acao}|${checkpoint.detalhe}|${checkpoint.hashAnterior}`,
+    );
+    if (esperadoCheckpoint !== checkpoint.hash) return false;
+    if (!checkpoint.detalhe.includes(checkpoint.hashAnterior)) return false;
+    // O próximo evento tem de continuar exatamente da âncora do checkpoint.
+    hashAnterior = checkpoint.hashAnterior;
+    seqAnterior = checkpoint.seq;
+    indice = 1;
+  }
+  for (; indice < trilha.length; indice++) {
+    const evento = trilha[indice];
     if (evento.hashAnterior !== hashAnterior) return false;
+    if (evento.seq !== seqAnterior + 1) return false;
     const esperado = hashCyrb53(`${evento.seq}|${evento.quando}|${evento.acao}|${evento.detalhe}|${evento.hashAnterior}`);
     if (esperado !== evento.hash) return false;
     hashAnterior = evento.hash;
+    seqAnterior = evento.seq;
   }
   return true;
 }
@@ -483,7 +542,7 @@ export function neutralizarFormula(celula: string): string {
 
 function celulaCsv(valor: string): string {
   const seguro = neutralizarFormula(valor);
-  return /[";\n]/.test(seguro) ? `"${seguro.replace(/"/g, '""')}"` : seguro;
+  return /[";\r\n]/.test(seguro) ? `"${seguro.replace(/"/g, '""')}"` : seguro;
 }
 
 export function exportarConferenciaCsv(resultado: ResultadoConferencia, competencia: string): string {
@@ -522,7 +581,7 @@ export function relatorioTexto(estado: Estado, resultado: ResultadoConferencia):
     'Checklist de lançamento e repasse:',
     ...estado.checklist.map((item) => `- [${item.feito ? 'x' : ' '}] ${item.descricao}${item.responsavel ? ` (${item.responsavel})` : ''}`),
     '',
-    `Trilha de auditoria: ${estado.trilha.length} evento(s), cadeia ${verificarTrilha(estado.trilha) ? 'íntegra' : 'QUEBRADA'}.`,
+    `Trilha de auditoria: ${estado.trilha.length} evento(s), cadeia ${verificarTrilha(estado.trilha) ? (trilhaTruncada(estado.trilha) ? `íntegra (truncada com checkpoint verificável até seq ${trilhaTruncada(estado.trilha)?.seq})` : 'íntegra') : 'QUEBRADA'}.`,
     'Conferência local: este relatório não lança nada no eSocial nem no Emprega Brasil.',
   ];
   return partes.join('\n');

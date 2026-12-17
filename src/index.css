@@ -215,3 +215,6 @@ code { overflow-wrap: anywhere; font-family: var(--fonte-numero); background: va
 }
 
 .carregando-mesa{border:2px dashed var(--tinta);padding:.7rem 1rem;font-weight:700;background:rgba(255,255,255,.55)}
+
+/* Fieldset que trava a mesa durante a carga / erro de estado salvo */
+.mesa-campos { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--espaco-3); }
