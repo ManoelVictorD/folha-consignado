@@ -45,7 +45,7 @@ máquina do DP. Baseline aplicada: seção 1 + seção 3 (Desktop, D1–D5) de
 
 ## Canary token (A49)
 
-- **Canary token (A49) plantado em 17/12/2026:** https://canarytokens.com/articles/traffic/about/k5botrfn4ulh1ncrie7ar4nhn/submit.aspx —
+- **Canary token (A49) plantado em 17/12/2026:** https://k5botrfn4ulh1ncrie7ar4nhn.canarytokens.com/ —
   tripwire de detecção (web bug, memo conforme o repositório); se
   alguém acessar, o alerta chega ao e-mail do mantenedor. Nunca
   acessada por nós; a trava `canary-trava` confere a presença aqui e
