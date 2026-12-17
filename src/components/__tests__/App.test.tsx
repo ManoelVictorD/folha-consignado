@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../App';
 import { csvExemplo } from '../../lib/core';
 
@@ -56,5 +56,28 @@ describe('mesa do DP', () => {
     fireEvent.click(caixa);
     expect((caixa as HTMLInputElement).checked).toBe(true);
     expect(screen.getByText(/checklist-feito/)).toBeTruthy();
+  });
+});
+
+describe('estado de carregamento', () => {
+  it('carregando aparece enquanto o estado salvo não resolve e depois some', async () => {
+    let resolver: (valor: unknown) => void = () => {};
+    window.folhaConsignado = {
+      carregarEstado: () => new Promise((resolve) => { resolver = resolve; }),
+      salvarEstado: async () => true,
+      infoApp: async () => ({ version: 'teste', platform: 'teste' }),
+    };
+    try {
+      render(<App />);
+      expect(screen.getByRole('status')).toBeTruthy();
+      expect(screen.getByText(/Carregando a mesa salva/)).toBeTruthy();
+      resolver(null);
+      await screen.findByText(/Grade de conferência/);
+      await vi.waitFor(() => {
+        expect(screen.queryByText(/Carregando a mesa salva/)).toBeNull();
+      });
+    } finally {
+      delete window.folhaConsignado;
+    }
   });
 });

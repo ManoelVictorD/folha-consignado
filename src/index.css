@@ -213,3 +213,5 @@ code { overflow-wrap: anywhere; font-family: var(--fonte-numero); background: va
   .acoes, .botao-arquivo { display: none; }
   .folha { box-shadow: none; break-inside: avoid; }
 }
+
+.carregando-mesa{border:2px dashed var(--tinta);padding:.7rem 1rem;font-weight:700;background:rgba(255,255,255,.55)}

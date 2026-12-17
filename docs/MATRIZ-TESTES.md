@@ -41,7 +41,7 @@ remoto nem rede no app. Nascimento em 2026-12-17 já com o piso dos 694
 | 29 | Contrato de dados | Schema fechado do estado e do CSV documentado, limites e faixas, entradas hostis; exportação neutraliza fórmula |
 | 30 | Backup/restore | Exportar CSV/relatório é o registro do usuário; estado local em JSON 0600 — GAP: restore drill datado, dono Pôti, prazo 2026-12-24 |
 | 31 | Caos/resiliência | Sem rede segue íntegro; estado corrompido degrada para o exemplo sem crash |
-| 32 | Observabilidade | Uptime da demo com conteúdo, canário A49 com trava estrita (vermelha até plantio), secret scanning, Dependabot alerts; sem telemetria/PII |
+| 32 | Observabilidade | Uptime da demo com conteúdo, canário A49 plantado em 17/12/2026 com trava estrita (presença no README e no THREAT-MODEL, URL nunca acessada), secret scanning, Dependabot alerts; sem telemetria/PII |
 | 33 | Aceitação/UAT | Critérios da dor nos testes: 35% ao centavo, duplicado, encerrado, divergência, checklist e trilha |
 | 34 | Regressão | Suíte completa a cada push/PR; travas canary/A51/console; achado corrigido vira teste |
 | 35 | Smoke/sanidade | Fumaça do AppImage no CI + uptime pós-deploy + console-check a cada push |

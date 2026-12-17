@@ -45,10 +45,11 @@ máquina do DP. Baseline aplicada: seção 1 + seção 3 (Desktop, D1–D5) de
 
 ## Canary token (A49)
 
-Ressalva registrada em 2026-12-17: geração pela rota sem cartão parado
-não concluída nesta passada; nenhuma URL inventada nem acessada. A trava
-`canary-trava` permanece vermelha até o plantio da URL https neste
-arquivo e no README (nunca acessá-la).
+- **Canary token (A49) plantado em 17/12/2026:** https://canarytokens.com/articles/traffic/about/k5botrfn4ulh1ncrie7ar4nhn/submit.aspx —
+  tripwire de detecção (web bug, memo conforme o repositório); se
+  alguém acessar, o alerta chega ao e-mail do mantenedor. Nunca
+  acessada por nós; a trava `canary-trava` confere a presença aqui e
+  no README sem acessar a URL.
 
 ## Verificação
 

@@ -101,11 +101,11 @@ usuário, com escrita atômica e permissão 0600. A demo web guarda no
 
 ## Canary token (A49)
 
-Ressalva registrada em 2026-12-17: a geração do canary token pela rota
-sem cartão parado não foi concluída nesta passada; nenhuma URL foi
-inventada nem acessada. A trava `canary-trava` fica vermelha de propósito
-até o plantio — ressalva não passa na trava. Ao gerar, a URL https entra
-neste README e no THREAT-MODEL sem nunca ser acessada.
+- **Canary token (A49) plantado em 17/12/2026:** https://canarytokens.com/articles/traffic/about/k5botrfn4ulh1ncrie7ar4nhn/submit.aspx —
+  tripwire de detecção (web bug, memo conforme o repositório); se
+  alguém acessar, o alerta chega ao e-mail do mantenedor. Nunca
+  acessada por nós; a trava `canary-trava` confere a presença aqui e
+  no THREAT-MODEL sem acessar a URL.
 
 ## Licença
 

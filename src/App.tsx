@@ -41,6 +41,7 @@ export default function App() {
   const [csvAnterior, setCsvAnterior] = useState('');
   const [mensagem, setMensagem] = useState('');
   const [erros, setErros] = useState<string[]>([]);
+  const [carregando, setCarregando] = useState(true);
   const carregou = useRef(false);
 
   const resultado = useMemo(
@@ -64,6 +65,7 @@ export default function App() {
         // Estado ilegível degrada para o exemplo fictício, sem travar a mesa.
       } finally {
         carregou.current = true;
+        if (ativo) setCarregando(false);
       }
     }
     void carregar();
@@ -105,7 +107,7 @@ export default function App() {
   }
 
   return (
-    <main className="mesa">
+    <main className="mesa" aria-busy={carregando}>
       <header className="holerite-topo">
         <div>
           <p className="rubrica">Departamento pessoal · Crédito do Trabalhador · rubrica eSocial 9253</p>
@@ -120,6 +122,13 @@ export default function App() {
           {conferido ? (checklistCompleto ? 'Conferido e repassado' : 'Conferido') : 'A conferir'}
         </div>
       </header>
+
+      {carregando && (
+        <p className="carregando-mesa" role="status" aria-live="polite">
+          Carregando a mesa salva neste aparelho… enquanto isso, o exemplo
+          fictício fica visível e nada é gravado por cima.
+        </p>
+      )}
 
       {vencida && (
         <p className="alerta" role="alert">
