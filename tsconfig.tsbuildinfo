@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/components/__tests__/App.test.tsx","./src/lib/core.ts","./src/lib/demo.ts","./src/lib/validate.ts","./src/lib/__tests__/core.test.ts","./src/lib/__tests__/elevacao-guard.test.ts","./src/lib/__tests__/fuzz.test.ts","./electron/main.ts","./electron/preload.ts","./vitest.config.ts","./vite.config.ts"],"version":"5.9.3"}

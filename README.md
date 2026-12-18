@@ -110,3 +110,13 @@ usuário, com escrita atômica e permissão 0600. A demo web guarda no
 ## Licença
 
 MIT — veja [LICENSE](LICENSE). Grátis, sem plano pago.
+
+## Como usar
+
+```bash
+npm ci --ignore-scripts
+npm start
+npm run dev
+```
+
+Testes: rode a suíte do repositório antes de qualquer mudança (comando no `package.json`/CI). Contribuição: veja `CONTRIBUTING.md`.
