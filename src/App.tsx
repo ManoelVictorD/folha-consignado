@@ -342,7 +342,7 @@ export default function App() {
               total a descontar {formatarBRL(resultado.totalDescontoCentavos)} ·
               {' '}{resultado.bloqueantes} exceção(ões) bloqueante(s), {resultado.atencoes} atenção(ões)
             </p>
-            <div className="tabela-rolavel">
+            <div className="tabela-rolavel" tabIndex={0} role="region" aria-label="Grade de conferência, rolável horizontalmente">
               <table>
                 <thead>
                   <tr>

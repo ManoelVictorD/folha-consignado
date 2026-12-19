@@ -25,3 +25,20 @@ re-QA.
 GAPs nomeados com dono e prazo estão na matriz de testes
 (`docs/MATRIZ-TESTES.md`) — GAP não é conformidade e nenhum PASSA
 acima os esconde.
+
+## Auditoria especializada de 2026-12-19 (correção na mesma passada)
+
+Auditor: AUD-04 (acessibilidade). HEAD base auditado: 0c826ec9e4ee57c0ae543d5cd36d0db68968d064.
+
+Erro: axe serious scrollable-region-focusable x1 na grade de conferência
+em tablet e mobile. A região com rolagem horizontal não era focável por
+teclado nem tinha nome acessível.
+
+Correção: a região da grade ganhou tabindex 0, role region e aria-label
+descritivo em src/App.tsx. Teste de regressão nomeado pelo erro em
+tests/auditoria-2026-12-19-scrollable-region-focusable.test.ts.
+
+Evidência: captura ao vivo antes com a violação em tablet e mobile e
+screenshots olhados sem sobreposição, corte ou informação fora de card.
+Suíte local completa verde: 52 testes em 7 arquivos. Re-captura da
+página viva após o deploy registrada no relatório da frente.
