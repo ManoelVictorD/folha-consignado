@@ -8,6 +8,10 @@ auditoria. Tudo local, nada sai da máquina.**
 Demo navegável (mesmo código do app desktop):
 https://manoelvictord.github.io/folha-consignado/
 
+## Captura de tela
+
+![Captura de tela da interface do projeto](tests/visual/baseline-desktop.png)
+
 ## A dor
 
 O Crédito do Trabalhador (consignado CLT) passou de **R$ 200 bilhões**
