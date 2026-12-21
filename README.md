@@ -71,8 +71,9 @@ npm run dist         # instaladores Linux (AppImage e deb) em release/
 
 O app desktop (Electron) guarda o estado num JSON na pasta de dados do
 usuário, com escrita atômica e permissão 0600. A demo web guarda no
-`localStorage` do navegador. Nos dois casos, **nenhuma requisição de rede**
-é feita pelo app (CSP `connect-src 'none'`).
+`localStorage` do navegador. A única requisição de rede do app
+empacotado é a checagem de atualização nas Releases do GitHub, sem
+dado da folha (CSP `connect-src 'none'` no renderer).
 
 ## Segurança e privacidade
 

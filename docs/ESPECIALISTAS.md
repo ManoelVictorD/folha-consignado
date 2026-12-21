@@ -20,7 +20,7 @@ em cada linha; departamento sem superfície é N/A justificado, nunca pulado.
 | ESP-05 | Back-end/API | N/A | sem servidor/API/banco: superfície inexistente; o aplicável (validação local, contratos internos) está em ESP-02/11/14 |
 | ESP-06 | Dados/BI | PASSA | baseline/arsenal da disciplina → CSV hostil com tetos e registros entre aspas multilinha; regra 35% com fonte/data/validade e banner de vencimento |
 | ESP-07 | Mobile | N/A | sem app mobile/loja: superfície inexistente; responsivo web conferido em ESP-03/16 |
-| ESP-08 | Desktop | PASSA | baseline/arsenal da disciplina → Electron endurecido: contextIsolation, sandbox, nodeIntegration off, IPC confere senderFrame, estado por fd único O_EXCL+fsync 0600 |
+| ESP-08 | Desktop | PASSA com abertos nomeados | Permissão negada por padrão, IPC por remetente e esquema (A159) com teste, fuses no empacotamento e atualização por Releases do GitHub aplicados em 2026-12-21; assinatura de código e matriz Windows/macOS seguem abertos nomeados em `docs/DESKTOP.md` |
 | ESP-09 | IoT/embarcado | N/A | sem firmware/hardware: superfície inexistente |
 | ESP-10 | Cloud/DevOps/SRE | PASSA | baseline/arsenal da disciplina → CI completo + Pages da demo; custo zero; sem servidor com dado de folha |
 | ESP-11 | Segurança ofensiva | PASSA | baseline/arsenal da disciplina → CSV/JSON hostis, fórmula em célula, estado ilegível, symlink no temporário e prefixo de URL externa atacados em teste |
@@ -37,3 +37,19 @@ em cada linha; departamento sem superfície é N/A justificado, nunca pulado.
 
 Canário A49: presente em README.md e THREAT-MODEL.md, conferido por leitura
 de arquivo; URL nunca acessada.
+
+## Passada ESP-08 em 2026-12-21 (frente D, especialistas ESP-08 a ESP-14)
+
+Aplicado no commit desta passada, que é o novo HEAD ao publicar:
+permissão de plataforma negada por padrão com nenhuma permissão
+necessária nomeada; validação do remetente de todo canal IPC
+(quadro principal, URL própria exata, janela principal, argumento
+por esquema) com teste automatizado chamando o canal de origem
+estranha, de quadro embutido e com argumento fora do esquema;
+fuses do Electron no empacotamento pelo electron-builder;
+atualização pelo electron-updater nas Releases do GitHub, com o
+workflow de release publicando AppImage, deb, latest-linux.yml e
+SBOM. Segue aberto nomeado, sem fingir: assinatura de código (não
+há certificado; no Linux o AppImage confere o sha512 do
+latest-linux.yml por HTTPS e o deb é manual) e alvo e matriz
+Windows/macOS no CI. Detalhe e prova em `docs/DESKTOP.md`.
