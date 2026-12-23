@@ -218,3 +218,31 @@ code { overflow-wrap: anywhere; font-family: var(--fonte-numero); background: va
 
 /* Fieldset que trava a mesa durante a carga / erro de estado salvo */
 .mesa-campos { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--espaco-3); }
+
+/* Cores forcadas (ESP-16, 2026-12-23): estado, veredito e foco nao
+   dependem so da paleta propria; entram cores do sistema, borda,
+   padrao de linha e peso de fonte nos seletores reais da interface. */
+@media (forced-colors: active) {
+  body { background: Canvas; color: CanvasText; }
+  a { color: LinkText; }
+  button { background: ButtonFace; color: ButtonText;
+    border: 1px solid ButtonText; box-shadow: none; }
+  button:disabled { color: GrayText; border-color: GrayText; }
+  input, select, textarea { background: Field; color: FieldText;
+    border: 1px solid ButtonText; }
+  input[type='checkbox'], input[type='radio'], input[type='range'] {
+    accent-color: Highlight; }
+  :focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  .skip-link { background: Canvas; color: LinkText;
+    border: 1px solid CanvasText; }
+  .mesa, .resumo, .folha, .excecoes, .trilha { background: Canvas; color: CanvasText;
+    border: 1px solid CanvasText; box-shadow: none; }
+  .linha-excede, .excecao-bloqueante, .erros, .carimbo-pendente { border: 2px solid Highlight; font-weight: bold; }
+  .linha-no-limite, .alerta { border: 2px dashed CanvasText; }
+  .carimbo-ok, .sucesso { border: 1px solid CanvasText; }
+  .linha-sem-remuneracao { border: 1px dashed GrayText; color: GrayText; }
+  .botao-arquivo { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+  .checklist input[type='checkbox'] { accent-color: Highlight; }
+  .vazio, .carregando-mesa { border: 1px dashed CanvasText; }
+  ::selection { background: Highlight; color: HighlightText; }
+}
