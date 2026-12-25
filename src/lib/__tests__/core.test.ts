@@ -26,7 +26,7 @@ describe('dinheiro', () => {
     expect(parseValorCentavos('-10,00')).toBeNull();
     expect(parseValorCentavos('abc')).toBeNull();
     expect(formatarPercentualBps(3500)).toBe('35,00%');
-    expect(formatarPercentualBps(null)).toBe('—');
+    expect(formatarPercentualBps(null)).toBe('-');
   });
   it('regressão 17/12: milhar pt-BR sem centavos não é lido 1000x menor', () => {
     expect(parseValorCentavos('1.234')).toBe(123_400);

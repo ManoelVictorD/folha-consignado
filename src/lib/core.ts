@@ -135,7 +135,7 @@ export function formatarBRL(centavos: number): string {
 }
 
 export function formatarPercentualBps(bps: number | null): string {
-  if (bps === null) return '—';
+  if (bps === null) return '-';
   return `${(bps / 100).toFixed(2).replace('.', ',')}%`;
 }
 
@@ -357,7 +357,7 @@ export function conferir(contratos: Contrato[], competencia: string, anteriores:
       excecoes.push({
         tipo: 'duplicado', severidade: 'bloqueante',
         matricula: contrato.matricula, contrato: contrato.contrato,
-        detalhe: `Contrato ${contrato.contrato} aparece mais de uma vez na competência ${contrato.competencia} — contado uma só vez. Confira antes de lançar.`,
+        detalhe: `Contrato ${contrato.contrato} aparece mais de uma vez na competência ${contrato.competencia}, contado uma só vez. Confira antes de lançar.`,
       });
       continue;
     }
@@ -366,7 +366,7 @@ export function conferir(contratos: Contrato[], competencia: string, anteriores:
       excecoes.push({
         tipo: 'encerrado', severidade: 'atencao',
         matricula: contrato.matricula, contrato: contrato.contrato,
-        detalhe: `Contrato ${contrato.contrato} está encerrado e veio no arquivo — não lançar desconto.`,
+        detalhe: `Contrato ${contrato.contrato} está encerrado e veio no arquivo, não lançar desconto.`,
       });
       continue;
     }
@@ -376,7 +376,7 @@ export function conferir(contratos: Contrato[], competencia: string, anteriores:
       excecoes.push({
         tipo: 'competencia-divergente', severidade: 'bloqueante',
         matricula: contrato.matricula, contrato: contrato.contrato,
-        detalhe: `Contrato ${contrato.contrato} é da competência ${contrato.competencia}, não de ${competencia} — fora do total a descontar. Retire do arquivo ou troque a competência em conferência.`,
+        detalhe: `Contrato ${contrato.contrato} é da competência ${contrato.competencia}, não de ${competencia}, fora do total a descontar. Retire do arquivo ou troque a competência em conferência.`,
       });
       continue;
     }
@@ -410,7 +410,7 @@ export function conferir(contratos: Contrato[], competencia: string, anteriores:
         excecoes.push({
           tipo: 'saiu', severidade: 'atencao',
           matricula: anterior.matricula, contrato: anterior.contrato,
-          detalhe: `Contrato ${anterior.contrato} estava na folha anterior e saiu — confirmar quitação ou portabilidade antes de parar o desconto.`,
+          detalhe: `Contrato ${anterior.contrato} estava na folha anterior e saiu, confirmar quitação ou portabilidade antes de parar o desconto.`,
         });
       }
     }
@@ -435,7 +435,7 @@ export function conferir(contratos: Contrato[], competencia: string, anteriores:
       excecoes.push({
         tipo: 'remuneracao-divergente', severidade: 'atencao',
         matricula, contrato: '',
-        detalhe: `Remuneração disponível divergente entre os contratos de ${nome} — usada a menor (${formatarBRL(Math.min(...remuneracoes))}), a mais conservadora para o limite.`,
+        detalhe: `Remuneração disponível divergente entre os contratos de ${nome}, usada a menor (${formatarBRL(Math.min(...remuneracoes))}), a mais conservadora para o limite.`,
       });
     }
     const remuneracao = lista.length > 0
@@ -452,7 +452,7 @@ export function conferir(contratos: Contrato[], competencia: string, anteriores:
       excecoes.push({
         tipo: 'sem-remuneracao', severidade: 'bloqueante',
         matricula, contrato: '',
-        detalhe: `${nome} tem desconto de ${formatarBRL(total)} sem remuneração disponível informada — impossível conferir o limite de 35%.`,
+        detalhe: `${nome} tem desconto de ${formatarBRL(total)} sem remuneração disponível informada, impossível conferir o limite de 35%.`,
       });
     } else if (total > limite) {
       situacao = 'excede';
@@ -593,14 +593,14 @@ export function exportarConferenciaCsv(resultado: ResultadoConferencia, competen
 
 export function relatorioTexto(estado: Estado, resultado: ResultadoConferencia): string {
   const partes: string[] = [
-    `Folha Consignado — conferência da competência ${estado.competencia}`,
+    `Folha Consignado, conferência da competência ${estado.competencia}`,
     `Empresa: ${estado.empresa || '(não informada)'}`,
     `Funcionários: ${resultado.totalFuncionarios} · Contratos ativos: ${resultado.totalContratosAtivos} · Total a descontar: ${formatarBRL(resultado.totalDescontoCentavos)}`,
     `Exceções bloqueantes: ${resultado.bloqueantes} · Atenções: ${resultado.atencoes}`,
     '',
     'Grade de conferência (limite de 35% da remuneração disponível, rubrica eSocial 9253):',
     ...resultado.linhas.map(
-      (l) => `- ${l.matricula} ${l.nome}: parcelas ${formatarBRL(l.totalParcelasCentavos)} de limite ${formatarBRL(l.limiteCentavos)} (${formatarPercentualBps(l.percentualBps)}) — ${l.situacao}`,
+      (l) => `- ${l.matricula} ${l.nome}: parcelas ${formatarBRL(l.totalParcelasCentavos)} de limite ${formatarBRL(l.limiteCentavos)} (${formatarPercentualBps(l.percentualBps)}), ${l.situacao}`,
     ),
     '',
     'Exceções:',

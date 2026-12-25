@@ -214,7 +214,7 @@ export default function App() {
           <p className="subtitulo">
             Confira o arquivo de contratos antes de lançar: limite de 35% da remuneração
             disponível, duplicados, encerrados e divergência com a folha anterior.
-            Tudo local — nada sai desta máquina e nada é lançado no eSocial por aqui.
+            Tudo local, nada sai desta máquina e nada é lançado no eSocial por aqui.
           </p>
         </div>
         <div className={`carimbo ${conferido ? 'carimbo-ok' : 'carimbo-pendente'}`} aria-live="polite">
@@ -284,7 +284,7 @@ export default function App() {
         </div>
         <p className="nota">
           Contexto: o Crédito do Trabalhador passou de R$ 200 bilhões, com 26,8 milhões de
-          contratos ativos e inadimplência de 10,80% em outubro/2026 — parte do atraso nasce
+          contratos ativos e inadimplência de 10,80% em outubro/2026, parte do atraso nasce
           de erro de desconto e repasse na folha. Fonte: {REGRAS.fonte}. Regras conferidas
           em {REGRAS.conferidaEm}, válidas até {REGRAS.validadeAte}.
         </p>
@@ -296,7 +296,7 @@ export default function App() {
           Formato CSV documentado (separador <code>;</code> ou <code>,</code>):
           {' '}<code>matricula;nome;contrato;instituicao;parcela;remuneracao_disponivel;competencia;situacao;parcelas_restantes</code>.
           Valores como <code>1.234,56</code>; situação <code>ativo</code> ou <code>encerrado</code>.
-          É o arquivo que você monta a partir do download do Emprega Brasil — o app não acessa o Emprega Brasil.
+          É o arquivo que você monta a partir do download do Emprega Brasil, o app não acessa o Emprega Brasil.
         </p>
         <label>
           CSV de contratos da competência
@@ -332,7 +332,7 @@ export default function App() {
       </section>
 
       <section className="folha" aria-labelledby="titulo-grade">
-        <h2 id="titulo-grade">2 · Grade de conferência — limite de 35%</h2>
+        <h2 id="titulo-grade">2 · Grade de conferência: limite de 35%</h2>
         {estado.contratos.length === 0 ? (
           <p className="vazio">Nenhum contrato na mesa. Importe o CSV ou carregue o exemplo fictício para ver a grade.</p>
         ) : (
@@ -441,7 +441,7 @@ export default function App() {
             ? (trilhaTruncada(estado.trilha)
               ? `cadeia íntegra, truncada com checkpoint verificável até seq ${trilhaTruncada(estado.trilha)?.seq}`
               : 'cadeia íntegra')
-            : 'CADEIA QUEBRADA — confira o arquivo de estado'}).
+            : 'CADEIA QUEBRADA, confira o arquivo de estado'}).
         </p>
         {estado.trilha.length === 0 ? (
           <p className="vazio">Nenhum evento ainda nesta mesa.</p>
@@ -462,7 +462,7 @@ export default function App() {
       <footer className="rodape">
         <p>
           Folha Consignado confere localmente e gera checklist e relatório. Ele não acessa
-          Emprega Brasil, eSocial ou banco, não lança desconto e não paga repasse — quem
+          Emprega Brasil, eSocial ou banco, não lança desconto e não paga repasse, quem
           lança e repassa é você, no seu sistema de folha. Confirme as regras com o seu
           contador. Grátis, código aberto (MIT).
         </p>
