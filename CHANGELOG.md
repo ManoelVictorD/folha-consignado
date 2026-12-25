@@ -1,5 +1,10 @@
 # Changelog — Folha Consignado
 
+## [Não publicado]
+
+### Corrigido
+- Baseline visual da viewport média atualizada com a captura revisada do CI após a remoção de travessão do texto visível, com teto de diff intacto (auditoria quíntupla de 2026-12-25).
+
 ## Fechamento da quíntupla — 2026-12-17
 
 - Estado do Electron sem race (CodeQL js/file-system-race): leitura por descritor único com teto antes de ler, temporário imprevisível O_EXCL 0600 com fsync e backup com COPYFILE_EXCL.
