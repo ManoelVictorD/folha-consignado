@@ -74,3 +74,16 @@ notarização. Sem prazo escondido e sem PARCIAL disfarçado.
 ## ESP-20 Observabilidade e incidente: veredito 2026-12-23
 
 Reprovado e corrigido na mesma passada (frente RUNBOOK-A, 2026-12-23 16:30 -03): o `docs/RUNBOOK.md` era texto genérico idêntico entre repositórios (409 bytes, 4 itens), sem subida, saúde, comandos nem contatos do próprio serviço. Reescrito específico da stack real de `folha-consignado` (3110 bytes) com sintomas, diagnóstico com comandos reais do repositório, mitigação, rollback, escalação e contato, subida, verificação de saúde e limiares do SLO vigente. Veredito após correção: PASSA, pendente apenas a conferência de CI do commit desta passada.
+
+## Passada ESP-08 a ESP-14 em 2026-12-27 (baseline A183)
+
+Vereditos amarrados ao HEAD base `e5c4c48efdbed1b5d5b302bf45be62fce46845b3` e aplicados no commit
+desta passada, um dono por repositório, sem exceção escondida.
+
+- ESP-08 desktop: PASSA. `runAsNode: false` no empacotamento Electron e fuse wire provado no binário por `scripts/verificar-fuses.mjs`; a trava de teste desta passada impede regressão silenciosa, mantendo `ELECTRON_RUN_AS_NODE` ignorado no app da conferência do consignado.
+- ESP-09 IoT: N/A nomeado. Sem firmware ou dispositivo; o arquivo de contratos do Crédito do Trabalhador é importado e conferido na máquina do departamento pessoal.
+- ESP-10 cloud e SRE: PASSA. Freio adaptativo persistido na checagem de atualização das Releases do GitHub (`src/lib/freioAtualizacaoConsignado.ts`, janela de 4 horas, fator 2), ligado no processo principal; a conferência dos 35 por cento não faz chamada alguma.
+- ESP-11 ofensiva: N/A nomeado. Nenhum WebSocket no código ou nas dependências; renderer e processo principal conversam por IPC validado, sem servidor de rede.
+- ESP-12 defensiva: PASSA. Decisão PW.8 registrada: partição da linha de conferência, freio de atualização e trava do fuse foram os tipos escolhidos porque leitura de código não prova fronteira do teto nem recusa local; execução no CI com cobertura, mutação e lint, achados triados e nenhum aberto.
+- ESP-13 privacidade: PASSA. Programa do art. 50 no `PRIVACY.md` a partir do fluxo real de matrículas, nomes e parcelas, com trilha de auditoria local e exportação neutralizada contra fórmula.
+- ESP-14 QA: PASSA. `src/lib/__tests__/particao-equivalencia-esp14.test.ts` exerce 6 de 6 partições da situação da linha, incluindo parcela sem remuneração como inválida.

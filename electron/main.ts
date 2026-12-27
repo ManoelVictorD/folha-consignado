@@ -9,6 +9,7 @@ import { closeSync, constants, copyFileSync, fstatSync, fsyncSync, mkdirSync, op
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { autoUpdater } from 'electron-updater';
+import { FreioAtualizacaoConsignado } from '../src/lib/freioAtualizacaoConsignado';
 import { instalarProtocoloApp, registrarEsquemaApp, URL_APP } from './protocolo';
 import {
   canalProtegido, esquemaDeUmArgumento, esquemaSemArgumentos,
@@ -102,7 +103,22 @@ function verificarAtualizacoes(): void {
   autoUpdater.on('error', () => {
     // Sem atualização disponível ou sem rede: nada a fazer nesta abertura.
   });
-  void autoUpdater.checkForUpdatesAndNotify().catch(() => {
+  // ESP-10 (A183): limitação adaptativa no cliente. Se as Releases
+  // recusarem por sobrecarga ou cota, as proximas aberturas recusam
+  // a checagem aqui mesmo, sem chegar a rede, ate a janela virar.
+  const arquivoFreio = join(app.getPath('userData'), 'freio-atualização.json');
+  let salvo: unknown = null;
+  try { salvo = JSON.parse(readFileSync(arquivoFreio, 'utf-8')); } catch { salvo = null; }
+  const freio = new FreioAtualizacaoConsignado(Date.now(), salvo as never);
+  const gravarFreio = (): void => {
+    try { writeFileSync(arquivoFreio, JSON.stringify(freio.contadores())); } catch { /* freio e proteção, nunca trava o app */ }
+  };
+  if (!freio.podeChamar(Date.now())) { gravarFreio(); return; }
+  gravarFreio();
+  void autoUpdater.checkForUpdatesAndNotify().then(() => {
+    freio.registrarAceito(Date.now());
+    gravarFreio();
+  }).catch(() => {
     // Mesmo tratamento do evento de erro acima.
   });
 }
