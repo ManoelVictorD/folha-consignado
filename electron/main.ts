@@ -5,7 +5,7 @@
 // Nenhuma requisição de rede é feita pelo app: contrato e salário de
 // funcionário não saem da máquina do DP.
 import { app, BrowserWindow, crashReporter, ipcMain, session, shell } from 'electron';
-import { closeSync, constants, copyFileSync, fstatSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeSync } from 'node:fs';
+import { closeSync, constants, copyFileSync, fstatSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync, writeSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { autoUpdater } from 'electron-updater';
