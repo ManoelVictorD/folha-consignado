@@ -23,3 +23,8 @@ npm-debug.log*
 
 # Elevação onda 8 (artefatos gerados)
 .stryker-tmp/
+
+# Variaveis de ambiente (exemplo versionado, valores reais fora)
+.env
+.env.*
+!.env.example

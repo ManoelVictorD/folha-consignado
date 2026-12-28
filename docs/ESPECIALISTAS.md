@@ -87,3 +87,21 @@ desta passada, um dono por repositório, sem exceção escondida.
 - ESP-12 defensiva: PASSA. Decisão PW.8 registrada: partição da linha de conferência, freio de atualização e trava do fuse foram os tipos escolhidos porque leitura de código não prova fronteira do teto nem recusa local; execução no CI com cobertura, mutação e lint, achados triados e nenhum aberto.
 - ESP-13 privacidade: PASSA. Programa do art. 50 no `PRIVACY.md` a partir do fluxo real de matrículas, nomes e parcelas, com trilha de auditoria local e exportação neutralizada contra fórmula.
 - ESP-14 QA: PASSA. `src/lib/__tests__/particao-equivalencia-esp14.test.ts` exerce 6 de 6 partições da situação da linha, incluindo parcela sem remuneração como inválida.
+
+## ESP-15 a ESP-21, 2026-12-28
+
+- ESP-15 imagem responsiva: N/A nomeado. Nenhuma imagem raster de
+  conteudo na tela de conferencia; o visual e tabela, selo e texto.
+- ESP-16 titulo de pagina: PASSA. Titulo unico descritivo no
+  index.html dizendo conferir o consignado CLT antes de lancar.
+- ESP-17 excecao capturada: PASSA. Varredura executada; a captura
+  sem cache do console-check traz a justificativa escrita no lugar.
+- ESP-18 variavel de ambiente: PASSA. .env.example novo documenta
+  QA, CI e soak sem valor real, e o .gitignore passou a proteger
+  .env sem engolir o exemplo.
+- ESP-19 revisao de dependencia: PASSA conferido no ci.yml, pull
+  request, SHA completo e fail-on-severity high.
+- ESP-20 alerta acionavel: PASSA. Criterio no docs/SLO.md ligado ao
+  teto estourado com folha ainda aberta.
+- ESP-21 esquema de dados de modelo: N/A nomeado. Sem modelo; a
+  conferencia e teto percentual e regra de repasse deterministica.

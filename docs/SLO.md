@@ -19,3 +19,14 @@ ou serviço sobrecarregado vira recusa local nas aberturas seguintes,
 sem requisição, até a janela virar. Implementação em
 `src/lib/freioAtualizacaoConsignado.ts` e ligação no processo
 principal.
+
+## Alerta que chama uma pessoa (ESP-20), 2026-12-28
+
+O departamento pessoal so e interrompido quando a parcela do
+consignado CLT estoura o teto da remuneracao e a folha ainda nao
+fechou, porque ai existe correcao possivel: reduzir o desconto,
+adiar a parcela ou falar com a instituicao antes do repasse. Linha
+conferida dentro do teto e contrato ja encerrado nao geram chamado,
+geram registro na trilha. Cada chamado traz matricula, teto, parcela
+e diferenca, para a decisao sair da tela de conferencia e nao de um
+aviso vago no meio do fechamento.
